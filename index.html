@@ -96,7 +96,8 @@
     <header>
       <div>
         <h1>My Saving</h1>
-        <p class="subtitle">วางแผนการใช้เงินวันนี้ เพื่อเป้าหมายการออมของคุณ</p>
+        <p class="subtitle">แอปพลิเคชั่น ออมเงิน</p>
+        <p class="subtitle">จัดทำโดยนางสาวอชิรญา อนุชน 4/2 เลขที่ 7</p>
       </div>
       <div class="date" id="todayLabel"></div>
     </header>
@@ -126,12 +127,12 @@
       </div>
     </section>
 
-    <h2>ตั้งค่าแผนการเงิน</h2>
-    <p class="section-note">กรอกข้อมูลของคุณ แล้วกดบันทึกการตั้งค่า</p>
+    <h2>ตั้งค่าแผนการออม</h2>
+    <p class="section-note">กรอกข้อมูลของคุณ แล้วกดตกลง</p>
     <section class="panel">
       <div class="form-grid">
         <div class="field">
-          <label for="income">เงินเดือน / รายรับต่อเดือน (บาท)</label>
+          <label for="income">รายรับต่อเดือน (บาท)</label>
           <input id="income" type="number" min="0" step="0.01" placeholder="เช่น 20000" />
         </div>
         <div class="field">
@@ -143,16 +144,8 @@
           <input id="dailyBudget" type="number" min="0" step="0.01" placeholder="เช่น 300" />
         </div>
         <div class="field">
-          <label for="dorm">ค่าหอ / ค่าเช่าต่อเดือน (บาท)</label>
+          <label for="dorm">ค่าใช้จ่ายที่จำเป็นต่อเดือน (บาท)</label>
           <input id="dorm" type="number" min="0" step="0.01" placeholder="เช่น 3500" />
-        </div>
-        <div class="field">
-          <label for="water">ค่าน้ำต่อเดือน (บาท)</label>
-          <input id="water" type="number" min="0" step="0.01" placeholder="เช่น 150" />
-        </div>
-        <div class="field">
-          <label for="electric">ค่าไฟต่อเดือน (บาท)</label>
-          <input id="electric" type="number" min="0" step="0.01" placeholder="เช่น 500" />
         </div>
         <div class="field">
           <label for="otherFixed">ค่าใช้จ่ายประจำอื่น ๆ (บาท)</label>
@@ -237,7 +230,7 @@
     const currentMonth = () => localDate().slice(0, 7);
 
     let data = {
-      settings: { income: 0, savingGoal: 0, dailyBudget: 0, dorm: 0, water: 0, electric: 0, otherFixed: 0 },
+      settings: { income: 0, savingGoal: 0, dailyBudget: 0, dorm: 0, otherFixed: 0 },
       expenses: []
     };
 
@@ -254,7 +247,7 @@
     }
     function fixedTotal() {
       const s = data.settings;
-      return Number(s.dorm) + Number(s.water) + Number(s.electric) + Number(s.otherFixed);
+      return Number(s.dorm) + Number(s.otherFixed);
     }
     function monthExpenses() {
       return data.expenses.filter(item => item.date.startsWith(currentMonth()));
@@ -355,7 +348,7 @@
     }
 
     $("saveSettings").addEventListener("click", () => {
-      const fields = ["income", "savingGoal", "dailyBudget", "dorm", "water", "electric", "otherFixed"];
+      const fields = ["income", "savingGoal", "dailyBudget", "dorm", "otherFixed"];
       for (const id of fields) {
         const value = Number($(id).value || 0);
         if (!Number.isFinite(value) || value < 0) {
@@ -371,7 +364,7 @@
     });
 
     $("resetSettings").addEventListener("click", () => {
-      ["income", "savingGoal", "dailyBudget", "dorm", "water", "electric", "otherFixed"].forEach(id => $(id).value = "");
+      ["income", "savingGoal", "dailyBudget", "dorm", "otherFixed"].forEach(id => $(id).value = "");
       $("settingsMessage").textContent = "ล้างช่องกรอกแล้ว (ข้อมูลเดิมจะยังไม่เปลี่ยนจนกว่าจะกดบันทึก)";
     });
 
