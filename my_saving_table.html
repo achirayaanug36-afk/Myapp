@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Saving</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:28px 16px;background:#fffdfc;color:#373238;font-family:Tahoma,"Noto Sans Thai",sans-serif}
+.container{width:100%;max-width:760px;margin:0 auto}
+h1{margin:0 0 6px;color:#a8322a;font-size:34px}
+.subtitle{margin:0 0 26px;color:#77717a;font-size:14px}
+h2{color:#a8322a;font-size:19px;margin:25px 0 12px}
+.panel{background:#fff;border:1px solid #e8e3e2;border-radius:12px;padding:19px;box-shadow:0 4px 16px rgba(75,35,30,.05)}
+.field{margin-bottom:14px}
+label{display:block;margin-bottom:6px;font-size:14px}
+input,select{width:100%;padding:11px 12px;border:1px solid #dcd5d4;border-radius:8px;font:inherit;font-size:14px;background:white;color:#373238}
+input:focus,select:focus{outline:none;border-color:#a8322a;box-shadow:0 0 0 3px rgba(168,50,42,.1)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{border:0;border-radius:8px;padding:11px 16px;background:#a8322a;color:white;font:inherit;font-weight:bold;cursor:pointer}
+button:hover{background:#85251f}
+button.secondary{background:white;color:#a8322a;border:1px solid #a8322a}
+button.delete{padding:6px 10px;font-size:12px;background:#f8e9e7;color:#85251f}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:4px}
+.actions button{flex:1}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #eee8e7;font-size:13px}
+th{color:#77717a;font-weight:600;background:#fffaf9}
+td.money{font-weight:bold;white-space:nowrap}
+.income{color:#26764c}.expense{color:#a8322a}
+.empty{text-align:center;color:#88818a;padding:22px 8px;font-size:13px}
+.result{text-align:center}
+.result-name{color:#77717a;font-size:14px;margin-bottom:8px}
+.total{font-size:34px;font-weight:bold;color:#26764c;overflow-wrap:anywhere}
+.total.negative{color:#a8322a}
+.note{font-size:13px;color:#77717a;margin-top:7px;min-height:20px}
+.hidden{display:none}
+@media(max-width:520px){body{padding:22px 12px}.form-grid{grid-template-columns:1fr}.panel{padding:15px}.actions{flex-direction:column}}
+</style>
+</head>
+<body>
+<main class="container">
+  <h1>My Saving</h1>
+  <p class="subtitle">บันทึกรายรับและรายจ่าย พร้อมคำนวณยอดเงินสุทธิของคุณ</p>
+
+  <section class="panel">
+    <h2 style="margin-top:0">ข้อมูลผู้ใช้งาน</h2>
+    <div class="field">
+      <label for="userName">ชื่อ</label>
+      <input id="userName" type="text" placeholder="กรอกชื่อของคุณ">
+    </div>
+  </section>
+
+  <h2>เพิ่มรายการรายรับ / รายจ่าย</h2>
+  <section class="panel">
+    <form id="entryForm">
+      <div class="form-grid">
+        <div class="field">
+          <label for="entryType">ประเภท</label>
+          <select id="entryType">
+            <option value="income">รายรับ</option>
+            <option value="expense">รายจ่าย</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="entryName">รายละเอียด</label>
+          <input id="entryName" type="text" maxlength="60" placeholder="เช่น เงินเดือน / ค่าอาหาร" required>
+        </div>
+        <div class="field">
+          <label for="entryAmount">จำนวนเงิน (บาท)</label>
+          <input id="entryAmount" type="number" min="0.01" step="0.01" placeholder="เช่น 500" required>
+        </div>
+      </div>
+      <button type="submit">+ เพิ่มรายการลงตาราง</button>
+    </form>
+    <p class="note" id="formMessage" aria-live="polite"></p>
+  </section>
+
+  <h2>ตารางบันทึกรายรับและรายจ่าย</h2>
+  <section class="panel">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ประเภท</th><th>รายละเอียด</th><th>จำนวนเงิน</th><th>ลบ</th></tr>
+        </thead>
+        <tbody id="entryRows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="emptyState">ยังไม่มีรายการ กรุณาเพิ่มรายรับหรือรายจ่าย</div>
+  </section>
+
+  <h2>ยอดเงินสุทธิ</h2>
+  <section class="panel result">
+    <div class="result-name" id="resultName">กดปุ่มเพื่อแสดงยอดเงินสุทธิ</div>
+    <div class="total" id="netTotal">—</div>
+    <div class="note" id="resultNote">ยอดเงินสุทธิ = ผลรวมรายรับ − ผลรวมรายจ่าย</div>
+    <div class="actions">
+      <button type="button" id="calculateButton">แสดงยอดเงินสุทธิ</button>
+      <button type="button" class="secondary" id="clearButton">ล้างรายการทั้งหมด</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const entries = [];
+let nextId = 1;
+
+function money(value){
+  return new Intl.NumberFormat("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value) + " ฿";
+}
+function renderTable(){
+  const tbody = $("entryRows");
+  tbody.innerHTML = "";
+  $("emptyState").classList.toggle("hidden", entries.length > 0);
+
+  entries.forEach(item => {
+    const tr = document.createElement("tr");
+    const type = document.createElement("td");
+    const detail = document.createElement("td");
+    const amount = document.createElement("td");
+    const action = document.createElement("td");
+
+    type.textContent = item.type === "income" ? "รายรับ" : "รายจ่าย";
+    type.className = item.type === "income" ? "income" : "expense";
+    detail.textContent = item.name;
+    amount.textContent = (item.type === "income" ? "+" : "−") + money(item.amount);
+    amount.className = "money " + (item.type === "income" ? "income" : "expense");
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "delete";
+    deleteButton.textContent = "ลบ";
+    deleteButton.addEventListener("click", () => {
+      const index = entries.findIndex(entry => entry.id === item.id);
+      if(index !== -1) entries.splice(index,1);
+      renderTable();
+      $("netTotal").textContent = "—";
+      $("resultName").textContent = "รายการเปลี่ยนแปลงแล้ว กดปุ่มเพื่อคำนวณใหม่";
+      $("resultNote").textContent = "ยอดเงินสุทธิ = ผลรวมรายรับ − ผลรวมรายจ่าย";
+    });
+    action.appendChild(deleteButton);
+    tr.append(type,detail,amount,action);
+    tbody.appendChild(tr);
+  });
+}
+
+$("entryForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const name = $("entryName").value.trim();
+  const amount = Number($("entryAmount").value);
+  const type = $("entryType").value;
+  if(!name || !Number.isFinite(amount) || amount <= 0){
+    $("formMessage").textContent = "กรุณากรอกข้อมูลให้ครบถ้วนและถูกต้อง";
+    return;
+  }
+
+  entries.push({id:nextId++,name,amount,type});
+  renderTable();
+  $("entryForm").reset();
+  $("formMessage").textContent = "เพิ่มรายการเรียบร้อยแล้ว";
+  $("netTotal").textContent = "—";
+  $("resultName").textContent = "มีรายการใหม่ กดปุ่มเพื่อคำนวณยอดเงินสุทธิ";
+  $("resultNote").textContent = "ยอดเงินสุทธิ = ผลรวมรายรับ − ผลรวมรายจ่าย";
+});
+
+$("calculateButton").addEventListener("click", () => {
+  const incomeTotal = entries
+    .filter(item => item.type === "income")
+    .reduce((sum,item) => sum + item.amount,0);
+  const expenseTotal = entries
+    .filter(item => item.type === "expense")
+    .reduce((sum,item) => sum + item.amount,0);
+  const net = incomeTotal - expenseTotal;
+  const name = $("userName").value.trim();
+
+  $("resultName").textContent = name ? "สรุปยอดเงินของคุณ "+name : "สรุปยอดเงินสุทธิ";
+  $("netTotal").textContent = money(net);
+  $("netTotal").classList.toggle("negative",net < 0);
+  $("resultNote").textContent = "รายรับรวม "+money(incomeTotal)+" − รายจ่ายรวม "+money(expenseTotal);
+});
+
+$("clearButton").addEventListener("click", () => {
+  if(entries.length === 0) return;
+  if(confirm("ต้องการลบรายการทั้งหมดใช่ไหม?")){
+    entries.length = 0;
+    renderTable();
+    $("netTotal").textContent = "—";
+    $("netTotal").classList.remove("negative");
+    $("resultName").textContent = "กดปุ่มเพื่อแสดงยอดเงินสุทธิ";
+    $("resultNote").textContent = "ยอดเงินสุทธิ = ผลรวมรายรับ − ผลรวมรายจ่าย";
+    $("formMessage").textContent = "ลบรายการทั้งหมดแล้ว";
+  }
+});
+</script>
+</body>
+</html>
